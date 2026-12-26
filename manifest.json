@@ -1,0 +1,10 @@
+{
+  "id": "obsidian-text-search-lite",
+  "name": "Text Search Lite",
+  "version": "0.1.0",
+  "minAppVersion": "1.4.0",
+  "description": "Lightweight vault text search. Feather: streaming, no index. Lite: compact binary index.",
+  "author": "Martins6",
+  "authorUrl": "https://github.com/Martins6",
+  "isDesktopOnly": false
+}

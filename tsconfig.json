@@ -1,0 +1,13 @@
+{
+  "compilerOptions": {
+    "baseUrl": ".",
+    "allowSyntheticDefaultImports": true,
+    "module": "ESNext",
+    "target": "ES2018",
+    "moduleResolution": "node",
+    "importHelpers": true,
+    "noEmit": true,
+    "lib": ["dom", "es2018"]
+  },
+  "include": ["src/**/*.ts"]
+}

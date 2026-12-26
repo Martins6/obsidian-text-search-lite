@@ -1,0 +1,61 @@
+/* Text Search Lite — modal styles */
+
+.tsl-modal {
+  padding-bottom: 0;
+}
+
+.tsl-input {
+  width: 100%;
+  font-size: 1.05em;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-primary);
+  color: var(--text-normal);
+}
+
+.tsl-status {
+  font-size: 0.8em;
+  color: var(--text-muted);
+  margin: 6px 2px 2px;
+  min-height: 1.2em;
+}
+
+.tsl-results {
+  margin-top: 4px;
+  max-height: 55vh;
+  overflow-y: auto;
+}
+
+.tsl-result {
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.tsl-result.selected,
+.tsl-result:hover {
+  background: var(--background-modifier-hover);
+}
+
+.tsl-title {
+  font-weight: 600;
+  color: var(--text-normal);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tsl-path {
+  font-size: 0.75em;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tsl-excerpt {
+  font-size: 0.8em;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
