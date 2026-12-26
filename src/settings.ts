@@ -29,16 +29,14 @@ export class TslSettingTab extends PluginSettingTab {
     containerEl.createEl("h3", { text: "Weights" });
     containerEl.createEl("p", {
       text:
-        "score = metaWeight × metadata + contentWeight × content. " +
-        "metadata = (pathWeight × path + filenameWeight × filename + timestampWeight × timestamp) ÷ sum. " +
-        "Weights are relative — defaults: 30/70 and 40/50/10.",
+        "score = (tagWeight × tag + contentWeight × content + pathWeight × path + timestampWeight × timestamp) ÷ sum. " +
+        "Weights are relative — defaults: tag 30, content 40, path 20, timestamp 10.",
     });
 
-    this.num(containerEl, "Metadata weight", "default 30", "metaWeight");
-    this.num(containerEl, "Content weight", "default 70", "contentWeight");
-    this.num(containerEl, "Path weight (inside metadata)", "default 40", "pathWeight");
-    this.num(containerEl, "Filename weight (inside metadata)", "default 50", "filenameWeight");
-    this.num(containerEl, "Timestamp weight (YYYY-MM-DD, inside metadata)", "default 10", "timestampWeight");
+    this.num(containerEl, "Tag weight", "default 30", "tagWeight");
+    this.num(containerEl, "Content weight", "default 40", "contentWeight");
+    this.num(containerEl, "Path weight (full path incl. filename)", "default 20", "pathWeight");
+    this.num(containerEl, "Timestamp weight (YYYY-MM-DD)", "default 10", "timestampWeight");
 
     containerEl.createEl("h3", { text: "Feather" });
     this.num(containerEl, "Scan budget (ms)", "Stop the content scan after this many ms. Default 1500", "scanBudgetMs");

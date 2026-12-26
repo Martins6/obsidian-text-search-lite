@@ -5,15 +5,19 @@
  *   vocab      string[]       sorted terms
  *   offsets    Uint32Array    vocab.length+1 — slice of postings per term
  *   postings   Uint32Array    packed (docId << 12) | (field << 10) | tf
- *                              field: 0 path, 1 filename, 2 content; tf capped 1023
+ *                              field: 0 path (full path incl. filename), 1 tag, 2 content
+ *                              tf capped 1023
  *   docLen     Uint32Array    content token count per doc
+ *
+ * Tags come from Obsidian's metadataCache: inline #tags (cache.tags) plus
+ * frontmatter tags/tag (string or list). They are tokenized like text, so a
+ * tag `project/obsidian` is searchable as `project` and `obsidian`.
  *
  * The whole snapshot is stored in IndexedDB as a structured-clone object
  * (typed arrays stay binary) — no JSON.parse/stringify spike.
  *
  * Scoring is the same weighted model as Feather:
- *   score = metaWeight * (pathWeight*path + filenameWeight*filename + timestampWeight*ts)/sum
- *         + contentWeight * contentHit
+ *   score = (tagWeight*tag + contentWeight*content + pathWeight*path + timestampWeight*ts) / sum
  *
  * Query: prefix range via binary search on `vocab` (capped 50 terms per query term),
  *        no fuzzy matching.
@@ -21,14 +25,16 @@
 import type { App, TFile } from "obsidian";
 import type { SearchHit, TslSettings } from "./types";
 import { tokenize, lowerBound } from "./tokenize";
-import { combineScore, contentScore, queryDate, datesOf } from "./score";
+import { combineScore, contentScore, queryDate, datesOf, getTagsForFile } from "./score";
 
 const F_PATH = 0;
-const F_NAME = 1;
+const F_TAG = 1;
 const F_CONTENT = 2;
 
+export const SNAPSHOT_VERSION = 2;
+
 export interface LiteSnapshot {
-  version: 1;
+  version: number;
   savedAt: number;
   paths: string[];
   mtimes: number[];
@@ -77,8 +83,10 @@ export async function buildLiteSnapshot(
     for (const t of tokens) counts.set(t, (counts.get(t) ?? 0) + 1);
     for (const [t, c] of counts) push(t, i, F_CONTENT, c);
 
-    for (const [t, c] of countTokens(f.parent?.path ?? "")) push(t, i, F_PATH, c);
-    for (const [t, c] of countTokens(f.basename)) push(t, i, F_NAME, c);
+    // path = full path (directories + filename)
+    for (const [t, c] of countTokens(f.path)) push(t, i, F_PATH, c);
+    // tags from metadataCache
+    for (const [t, c] of countTokens(getTagsForFile(app, f).join(" "))) push(t, i, F_TAG, c);
 
     if (i % 100 === 0) {
       onProgress?.(i, files.length);
@@ -104,7 +112,7 @@ export async function buildLiteSnapshot(
   }
 
   return {
-    version: 1,
+    version: SNAPSHOT_VERSION,
     savedAt: Date.now(),
     paths: files.map(f => f.path),
     mtimes: files.map(f => f.stat.mtime),
@@ -128,7 +136,7 @@ export function liteSearch(
 
   interface Stat {
     p: number;
-    f: number;
+    g: number; // tag
     c: number;
     tf: number;
   }
@@ -136,7 +144,7 @@ export function liteSearch(
   const get = (d: number): Stat => {
     let s = stats.get(d);
     if (!s) {
-      s = { p: 0, f: 0, c: 0, tf: 0 };
+      s = { p: 0, g: 0, c: 0, tf: 0 };
       stats.set(d, s);
     }
     return s;
@@ -144,7 +152,7 @@ export function liteSearch(
 
   for (const term of terms) {
     const pathDocs = new Set<number>();
-    const nameDocs = new Set<number>();
+    const tagDocs = new Set<number>();
     const contentDocs = new Map<number, number>();
 
     let vi = lowerBound(snap.vocab, term);
@@ -159,14 +167,14 @@ export function liteSearch(
         const field = (p >> 10) & 3;
         const tf = p & 1023;
         if (field === F_PATH) pathDocs.add(doc);
-        else if (field === F_NAME) nameDocs.add(doc);
+        else if (field === F_TAG) tagDocs.add(doc);
         else contentDocs.set(doc, (contentDocs.get(doc) ?? 0) + tf);
       }
       vi++;
     }
 
     for (const d of pathDocs) get(d).p++;
-    for (const d of nameDocs) get(d).f++;
+    for (const d of tagDocs) get(d).g++;
     for (const [d, tf] of contentDocs) {
       const s = get(d);
       s.c++;
@@ -182,7 +190,7 @@ export function liteSearch(
     const score = combineScore(
       settings,
       s.p / n,
-      s.f / n,
+      s.g / n,
       tHit,
       contentScore(s.c, n, s.tf)
     );

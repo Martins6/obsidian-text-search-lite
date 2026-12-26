@@ -1,20 +1,19 @@
 /**
  * FEATHER — the streaming, no-index engine.
  *
- * 1. metadata pass (sync, no IO): score path / filename / timestamp for every note
+ * 1. metadata pass (sync, no IO): score path / tag / timestamp for every note
  *    by binary-searching sorted token arrays — shown immediately.
  * 2. content pass (async, chunked): read files in batches via vault.cachedRead,
  *    tokenize each text, sort the tokens, count query terms with binary search
  *    (token binary matching). Results update after every batch, and the scan
  *    stops when the time budget is reached or the query changes.
  *
- * Score = metaWeight * metadata + contentWeight * content
- *   metadata = (pathWeight*path + filenameWeight*filename + timestampWeight*ts) / sum
+ * Score = (tagWeight*tag + contentWeight*content + pathWeight*path + timestampWeight*ts) / sum
  */
 import type { App, TFile } from "obsidian";
 import type { SearchHit, TslSettings } from "./types";
 import { tokenize, sortedTokens, countPrefix } from "./tokenize";
-import { combineScore, contentScore, queryDate, datesOf } from "./score";
+import { combineScore, contentScore, queryDate, datesOf, getTagsForFile } from "./score";
 
 export interface FeatherOptions {
   alive: () => boolean;
@@ -26,7 +25,7 @@ interface Row {
   path: string;
   title: string;
   pHit: number;
-  fHit: number;
+  gHit: number; // tag hit
   tHit: number;
   tf: number;
   matched: number;
@@ -52,13 +51,13 @@ export async function runFeather(
 
   // ---- 1. metadata pass (no IO) ----
   const rows: Row[] = files.map(file => {
-    const dirToks = sortedTokens(file.parent?.path ?? "");
-    const nameToks = sortedTokens(file.basename);
+    const pathToks = sortedTokens(file.path);
+    const tagToks = sortedTokens(getTagsForFile(app, file).join(" "));
     let pm = 0;
-    let fm = 0;
+    let gm = 0;
     for (const t of terms) {
-      if (countPrefix(dirToks, t) > 0) pm++;
-      if (countPrefix(nameToks, t) > 0) fm++;
+      if (countPrefix(pathToks, t) > 0) pm++;
+      if (countPrefix(tagToks, t) > 0) gm++;
     }
     const tHit = qDate && datesOf(file).some(d => d.startsWith(qDate)) ? 1 : 0;
     return {
@@ -66,7 +65,7 @@ export async function runFeather(
       path: file.path,
       title: file.basename,
       pHit: pm / nTerms,
-      fHit: fm / nTerms,
+      gHit: gm / nTerms,
       tHit,
       tf: 0,
       matched: 0,
@@ -79,7 +78,7 @@ export async function runFeather(
       r.score = combineScore(
         settings,
         r.pHit,
-        r.fHit,
+        r.gHit,
         r.tHit,
         contentScore(r.matched, nTerms, r.tf)
       );

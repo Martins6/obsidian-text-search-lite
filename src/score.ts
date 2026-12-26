@@ -1,26 +1,28 @@
-import type { TFile } from "obsidian";
+import type { App, TFile } from "obsidian";
 import type { TslSettings } from "./types";
 
 /**
- * Score model (defaults):
- *   score = 30% * metadata + 70% * content
- *   metadata = (40% * path + 50% * filename + 10% * timestamp) / 100
+ * Score model (flat weights, defaults):
+ *   score = (30×tag + 40×content + 20×path + 10×timestamp) / 100
  *
- * Each component is in [0,1]; weights are relative and normalised per group,
- * so any numbers work (e.g. 3 / 7 and 4 / 5 / 1 are equivalent).
+ * Each component is in [0,1]. Weights are relative and normalised by their
+ * sum, so any numbers work (e.g. 3/4/2/1 is the same as 30/40/20/10).
  */
 export function combineScore(
   s: TslSettings,
   pathHit: number,
-  filenameHit: number,
+  tagHit: number,
   tsHit: number,
   contentHit: number
 ): number {
-  const metaDen = s.pathWeight + s.filenameWeight + s.timestampWeight || 1;
-  const meta =
-    (s.pathWeight * pathHit + s.filenameWeight * filenameHit + s.timestampWeight * tsHit) / metaDen;
-  const den = s.metaWeight + s.contentWeight || 1;
-  return (s.metaWeight * meta + s.contentWeight * contentHit) / den;
+  const den = s.pathWeight + s.tagWeight + s.timestampWeight + s.contentWeight || 1;
+  return (
+    (s.pathWeight * pathHit +
+      s.tagWeight * tagHit +
+      s.timestampWeight * tsHit +
+      s.contentWeight * contentHit) /
+    den
+  );
 }
 
 /**
@@ -56,4 +58,33 @@ export function datesOf(file: TFile): string[] {
   if (m) out.push(m[0]);
   out.push(dateOfMs(file.stat.mtime));
   return out;
+}
+
+/**
+ * All tags of a note, from Obsidian's metadataCache:
+ *   - inline hashtags (`#foo/bar`) → `cache.tags[].tag`
+ *   - frontmatter `tags:` / `tag:` (string, or list of strings)
+ * Returns them without the leading '#'.
+ */
+export function getTagsForFile(app: App, file: TFile): string[] {
+  const cache = app.metadataCache.getFileCache(file);
+  if (!cache) return [];
+  const out: string[] = [];
+
+  for (const t of cache.tags ?? []) {
+    if (t?.tag) out.push(t.tag);
+  }
+
+  const fm = cache.frontmatter as Record<string, unknown> | undefined;
+  if (fm) {
+    for (const key of ["tags", "tag"]) {
+      const v = fm[key];
+      if (typeof v === "string") out.push(...v.split(/[,\s]+/));
+      else if (Array.isArray(v)) {
+        for (const x of v) if (typeof x === "string") out.push(x);
+      }
+    }
+  }
+
+  return out.map(t => t.replace(/^#/, "").trim()).filter(Boolean);
 }

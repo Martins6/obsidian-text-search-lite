@@ -1,5 +1,5 @@
 import { Plugin, TFile } from "obsidian";
-import { DEFAULT_SETTINGS, TslSettings, type SearchHit } from "./types";
+import { DEFAULT_SETTINGS, SETTINGS_VERSION, TslSettings, type SearchHit } from "./types";
 import { SearchModal } from "./modal";
 import { TslSettingTab } from "./settings";
 import { runFeather } from "./feather";
@@ -9,6 +9,7 @@ import {
   liteSearch,
   loadLiteSnapshot,
   saveLiteSnapshot,
+  SNAPSHOT_VERSION,
   type LiteSnapshot,
 } from "./lite";
 
@@ -17,7 +18,7 @@ export default class TextSearchLitePlugin extends Plugin {
   liteSnapshot: LiteSnapshot | null = null;
 
   async onload(): Promise<void> {
-    this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+    await this.loadSettings();
     this.addSettingTab(new TslSettingTab(this.app, this));
 
     this.addCommand({
@@ -29,11 +30,30 @@ export default class TextSearchLitePlugin extends Plugin {
     this.addRibbonIcon("search", "Text Search Lite", () => new SearchModal(this.app, this).open());
   }
 
+  private async loadSettings(): Promise<void> {
+    const data = ((await this.loadData()) ?? {}) as Partial<TslSettings> & Record<string, unknown>;
+    if (data.settingsVersion !== SETTINGS_VERSION) {
+      // v1 → v2: weights changed to the flat tag/content/path/timestamp model.
+      // Keep behaviour settings, reset the weights to the new defaults.
+      this.settings = {
+        ...DEFAULT_SETTINGS,
+        mode: (data.mode as TslSettings["mode"]) ?? DEFAULT_SETTINGS.mode,
+        scanBudgetMs: (data.scanBudgetMs as number) ?? DEFAULT_SETTINGS.scanBudgetMs,
+        batchSize: (data.batchSize as number) ?? DEFAULT_SETTINGS.batchSize,
+        maxResults: (data.maxResults as number) ?? DEFAULT_SETTINGS.maxResults,
+      };
+      await this.saveData(this.settings);
+    } else {
+      this.settings = Object.assign({}, DEFAULT_SETTINGS, data);
+    }
+  }
+
   async saveSettings(): Promise<void> {
     await this.saveData(this.settings);
   }
 
   private snapshotMatches(snap: LiteSnapshot, files: TFile[]): boolean {
+    if (snap.version !== SNAPSHOT_VERSION) return false;
     if (snap.paths.length !== files.length) return false;
     const m = new Map<string, number>();
     for (let i = 0; i < snap.paths.length; i++) m.set(snap.paths[i], snap.mtimes[i]);

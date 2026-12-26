@@ -13,28 +13,26 @@ Plugin id: `obsidian-text-search-lite`.
 ## Scoring (both engines)
 
 ```
-score = metaWeight × metadata + contentWeight × content
-
-metadata = (pathWeight × path + filenameWeight × filename + timestampWeight × timestamp) ÷ Σ
+score = (tagWeight × tag + contentWeight × content + pathWeight × path + timestampWeight × timestamp) ÷ Σ
 ```
 
 Defaults (reconfigurable in Settings → Text Search Lite → Weights):
 
 | weight | default |
 |---|---:|
-| metadata | 30 |
-| content | 70 |
-| path (inside metadata) | 40 |
-| filename (inside metadata) | 50 |
-| timestamp `YYYY-MM-DD` (inside metadata) | 10 |
+| tag | 30 |
+| content | 40 |
+| path | 20 |
+| timestamp `YYYY-MM-DD` | 10 |
 
-- **path** = directory tokens of the file path
-- **filename** = tokens of the basename
+- **tag** = tags from Obsidian's `metadataCache`: inline `#tags` + frontmatter `tags:` / `tag:`
+  (tokenized, so `project/obsidian` is searchable as `project` and `obsidian`)
+- **content** = content tokens, `coverage × (0.5 + 0.5·tf/(tf+1))`
+- **path** = tokens of the full path, filename included
 - **timestamp** = the note's date (filename date or mtime date), matched when the query contains a
   `YYYY-MM` or `YYYY-MM-DD` fragment
-- **content** = content tokens, `coverage × (0.5 + 0.5·tf/(tf+1))`
 
-Weights are relative — they're normalised inside each group, so `3/7` and `30/70` behave the same.
+Weights are relative — they're normalised by their sum, so `3/4/2/1` and `30/40/20/10` are the same.
 
 ## Feather — streaming, no index
 
@@ -53,7 +51,7 @@ One flat, hand-rolled inverted index (no MiniSearch, no JSON):
 |---|---|---|
 | `vocab` | `string[]` | sorted terms |
 | `offsets` | `Uint32Array` | slice of postings per term |
-| `postings` | `Uint32Array` | packed `(docId << 12) \| (field << 10) \| tf` — field 0 path, 1 filename, 2 content |
+| `postings` | `Uint32Array` | packed `(docId << 12) \| (field << 10) \| tf` — field 0 path, 1 tag, 2 content |
 | `docLen` | `Uint32Array` | content token count per doc |
 
 - Prefix search = binary search over `vocab` (capped at 50 terms per query term); **no fuzzy**.
@@ -69,7 +67,7 @@ One flat, hand-rolled inverted index (no MiniSearch, no JSON):
 | Feather full scan | ~500 ms (M-series Mac) |
 | Lite index build | ~240 ms |
 | Lite search | ~1–2 ms warm, ~11 ms after reload (IDB load) |
-| Lite index size | 45,179 terms · 299,995 postings · 1.39 MB typed arrays (+0.4 MB vocab) |
+| Lite index size | 45,179 terms · 306,704 postings · 1.42 MB typed arrays (+0.4 MB vocab) |
 | For comparison: Omnisearch MiniSearch heap | ~34 MB, `toJSON` peak ~335 MB |
 
 ## Commands

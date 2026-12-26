@@ -4,16 +4,14 @@ export interface TslSettings {
   /** "feather" = streaming scan, no index. "lite" = compact binary index. */
   mode: TslMode;
 
-  // ---- weights (relative, normalised per group) ----
-  /** total weight of the metadata group (default 30) */
-  metaWeight: number;
-  /** total weight of content (default 70) */
+  // ---- weights (relative, normalised across the 4 components) ----
+  /** tag weight (default 30) */
+  tagWeight: number;
+  /** content weight (default 40) */
   contentWeight: number;
-  /** inside metadata: path (default 40) */
+  /** path weight — full path incl. filename (default 20) */
   pathWeight: number;
-  /** inside metadata: filename (default 50) */
-  filenameWeight: number;
-  /** inside metadata: timestamp YYYY-MM-DD (default 10) */
+  /** timestamp YYYY-MM-DD weight (default 10) */
   timestampWeight: number;
 
   // ---- feather ----
@@ -25,18 +23,23 @@ export interface TslSettings {
   // ---- shared ----
   /** max results returned to the modal (default 30) */
   maxResults: number;
+
+  /** settings schema version (migration marker) */
+  settingsVersion: number;
 }
+
+export const SETTINGS_VERSION = 2;
 
 export const DEFAULT_SETTINGS: TslSettings = {
   mode: "feather",
-  metaWeight: 30,
-  contentWeight: 70,
-  pathWeight: 40,
-  filenameWeight: 50,
+  tagWeight: 30,
+  contentWeight: 40,
+  pathWeight: 20,
   timestampWeight: 10,
   scanBudgetMs: 1500,
   batchSize: 25,
   maxResults: 30,
+  settingsVersion: SETTINGS_VERSION,
 };
 
 export interface SearchHit {
