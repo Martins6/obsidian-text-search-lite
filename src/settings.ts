@@ -86,23 +86,31 @@ export class TslSettingTab extends PluginSettingTab {
           {
             name: "Rebuild lite index",
             desc: "Re-reads every markdown file and rebuilds the binary index.",
-            action: async () => {
-              new Notice("Text Search Lite: rebuilding lite index…");
-              await this.plugin.rebuildLiteIndex();
-              new Notice("Text Search Lite: lite index rebuilt");
+            action: () => {
+              void this.rebuildLiteIndex();
             },
           },
           {
             name: "Clear lite index",
             desc: "Deletes the stored snapshot (the next lite search rebuilds it).",
-            action: async () => {
-              await this.plugin.clearLiteIndex();
-              new Notice("Text Search Lite: lite index cleared");
+            action: () => {
+              void this.clearLiteIndex();
             },
           },
         ],
       },
     ];
+  }
+
+  private async rebuildLiteIndex(): Promise<void> {
+    new Notice("Text Search Lite: rebuilding lite index…");
+    await this.plugin.rebuildLiteIndex();
+    new Notice("Text Search Lite: lite index rebuilt");
+  }
+
+  private async clearLiteIndex(): Promise<void> {
+    await this.plugin.clearLiteIndex();
+    new Notice("Text Search Lite: lite index cleared");
   }
 
   // Obsidian < 1.13.0: imperative fallback. Keep in sync with getSettingDefinitions().
