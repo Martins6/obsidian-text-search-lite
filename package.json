@@ -1,6 +1,6 @@
 {
-  "name": "obsidian-text-search-lite",
-  "version": "0.2.0",
+  "name": "text-search-lite",
+  "version": "0.3.0",
   "private": true,
   "description": "Lightweight vault text search for Obsidian: Feather (streaming, no index) and Lite (compact binary index).",
   "main": "main.js",

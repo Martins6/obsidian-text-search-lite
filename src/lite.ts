@@ -207,7 +207,7 @@ export function liteSearch(
 // IndexedDB persistence (structured clone → typed arrays stay binary)
 // ---------------------------------------------------------------------------
 
-const DB_NAME = "obsidian-text-search-lite";
+const DB_NAME = "text-search-lite";
 const STORE = "index";
 const KEY = "lite";
 

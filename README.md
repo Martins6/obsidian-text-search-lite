@@ -8,7 +8,7 @@ Two engines, switchable in settings:
 | **Feather** (default) | streaming scan, **no index** | a few MB |
 | **Lite** | compact binary inverted index | ~1.5 MB on a 2k-note vault |
 
-Plugin id: `obsidian-text-search-lite`.
+Plugin id: `text-search-lite`.
 
 ## Scoring (both engines)
 
@@ -85,10 +85,14 @@ npm run build     # → main.js (12 KB)
 ## Install
 
 Copy `main.js`, `manifest.json`, `styles.css` into
-`<vault>/.obsidian/plugins/obsidian-text-search-lite/` and enable the plugin.
+`<vault>/.obsidian/plugins/text-search-lite/` and enable the plugin.
 
 ## Limitations
 
 - Text (`.md`) only — no PDF/OCR/image indexing.
 - No fuzzy typo tolerance; prefix matching only.
 - Lite rebuilds the whole index when the vault changed (no incremental diff).
+
+## Licence
+
+Released under the MIT licence — see [LICENSE](LICENSE).

@@ -1,7 +1,7 @@
 {
-  "id": "obsidian-text-search-lite",
+  "id": "text-search-lite",
   "name": "Text Search Lite",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "minAppVersion": "1.4.0",
   "description": "Lightweight vault text search. Feather: streaming, no index. Lite: compact binary index. Tag+content weights.",
   "author": "Martins6",
