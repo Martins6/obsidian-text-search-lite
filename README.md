@@ -93,6 +93,13 @@ Copy `main.js`, `manifest.json`, `styles.css` into
 - No fuzzy typo tolerance; prefix matching only.
 - Lite rebuilds the whole index when the vault changed (no incremental diff).
 
+## Vault access
+
+Text Search Lite searches your whole vault, so it enumerates all Markdown file paths
+(`app.vault.getMarkdownFiles()`) and reads their text — either while streaming a Feather search
+or while building the Lite index. Everything stays on device: the plugin makes no network
+requests and collects no telemetry.
+
 ## Licence
 
 Released under the MIT licence — see [LICENSE](LICENSE).

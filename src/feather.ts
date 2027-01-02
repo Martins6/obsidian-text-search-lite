@@ -32,7 +32,7 @@ interface Row {
   score: number;
 }
 
-const sleep = (ms = 0) => new Promise<void>(r => setTimeout(r, ms));
+const sleep = (ms = 0) => new Promise<void>(r => window.setTimeout(r, ms));
 
 export async function runFeather(
   app: App,

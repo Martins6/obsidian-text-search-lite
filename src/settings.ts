@@ -1,4 +1,4 @@
-import { App, Notice, PluginSettingTab, Setting } from "obsidian";
+import { App, Notice, PluginSettingTab, Setting, type SettingDefinitionItem } from "obsidian";
 import type TextSearchLitePlugin from "./main";
 import type { TslSettings } from "./types";
 
@@ -7,11 +7,108 @@ export class TslSettingTab extends PluginSettingTab {
     super(app, plugin);
   }
 
+  // Obsidian 1.13.0+: declarative settings, searchable in the global settings search.
+  getSettingDefinitions(): SettingDefinitionItem[] {
+    return [
+      {
+        name: "Engine",
+        desc: "Feather: streaming scan, no index (safest on mobile). Lite: compact binary index (instant content search).",
+        control: {
+          type: "dropdown",
+          key: "mode",
+          defaultValue: "feather",
+          options: { feather: "Feather (streaming)", lite: "Lite (binary index)" },
+        },
+      },
+      {
+        type: "group",
+        heading: "Weights",
+        items: [
+          {
+            name: "Scoring",
+            desc:
+              "score = (tagWeight × tag + contentWeight × content + pathWeight × path + timestampWeight × timestamp) ÷ sum. " +
+              "Weights are relative — defaults: tag 30, content 40, path 20, timestamp 10.",
+          },
+          {
+            name: "Tag weight",
+            desc: "Default 30",
+            control: { type: "number", key: "tagWeight" },
+          },
+          {
+            name: "Content weight",
+            desc: "Default 40",
+            control: { type: "number", key: "contentWeight" },
+          },
+          {
+            name: "Path weight (full path incl. filename)",
+            desc: "Default 20",
+            control: { type: "number", key: "pathWeight" },
+          },
+          {
+            name: "Timestamp weight (YYYY-MM-DD)",
+            desc: "Default 10",
+            control: { type: "number", key: "timestampWeight" },
+          },
+        ],
+      },
+      {
+        type: "group",
+        heading: "Feather",
+        items: [
+          {
+            name: "Scan budget (ms)",
+            desc: "Stop the content scan after this many ms. Default 1500",
+            control: { type: "number", key: "scanBudgetMs" },
+          },
+          {
+            name: "Batch size",
+            desc: "Files read per tick. Default 25",
+            control: { type: "number", key: "batchSize" },
+          },
+        ],
+      },
+      {
+        type: "group",
+        heading: "Results",
+        items: [
+          {
+            name: "Max results",
+            desc: "Default 30",
+            control: { type: "number", key: "maxResults" },
+          },
+        ],
+      },
+      {
+        type: "group",
+        heading: "Lite index",
+        items: [
+          {
+            name: "Rebuild lite index",
+            desc: "Re-reads every markdown file and rebuilds the binary index.",
+            action: async () => {
+              new Notice("Text Search Lite: rebuilding lite index…");
+              await this.plugin.rebuildLiteIndex();
+              new Notice("Text Search Lite: lite index rebuilt");
+            },
+          },
+          {
+            name: "Clear lite index",
+            desc: "Deletes the stored snapshot (the next lite search rebuilds it).",
+            action: async () => {
+              await this.plugin.clearLiteIndex();
+              new Notice("Text Search Lite: lite index cleared");
+            },
+          },
+        ],
+      },
+    ];
+  }
+
+  // Obsidian < 1.13.0: imperative fallback. Keep in sync with getSettingDefinitions().
   display(): void {
     const { containerEl } = this;
     containerEl.empty();
-
-    containerEl.createEl("h2", { text: "Text Search Lite" });
 
     new Setting(containerEl)
       .setName("Engine")
@@ -26,7 +123,7 @@ export class TslSettingTab extends PluginSettingTab {
           })
       );
 
-    containerEl.createEl("h3", { text: "Weights" });
+    new Setting(containerEl).setName("Weights").setHeading();
     containerEl.createEl("p", {
       text:
         "score = (tagWeight × tag + contentWeight × content + pathWeight × path + timestampWeight × timestamp) ÷ sum. " +
@@ -38,14 +135,14 @@ export class TslSettingTab extends PluginSettingTab {
     this.num(containerEl, "Path weight (full path incl. filename)", "default 20", "pathWeight");
     this.num(containerEl, "Timestamp weight (YYYY-MM-DD)", "default 10", "timestampWeight");
 
-    containerEl.createEl("h3", { text: "Feather" });
+    new Setting(containerEl).setName("Feather").setHeading();
     this.num(containerEl, "Scan budget (ms)", "Stop the content scan after this many ms. Default 1500", "scanBudgetMs");
     this.num(containerEl, "Batch size", "Files read per tick. Default 25", "batchSize");
 
-    containerEl.createEl("h3", { text: "Results" });
+    new Setting(containerEl).setName("Results").setHeading();
     this.num(containerEl, "Max results", "Default 30", "maxResults");
 
-    containerEl.createEl("h3", { text: "Lite index" });
+    new Setting(containerEl).setName("Lite index").setHeading();
     new Setting(containerEl)
       .setName("Rebuild lite index")
       .setDesc("Re-reads every markdown file and rebuilds the binary index.")

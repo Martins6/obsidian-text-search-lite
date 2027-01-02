@@ -48,7 +48,7 @@ function pack(docId: number, field: number, tf: number): number {
   return (docId << 12) | (field << 10) | (tf > 1023 ? 1023 : tf);
 }
 
-const sleep = (ms = 0) => new Promise<void>(r => setTimeout(r, ms));
+const sleep = (ms = 0) => new Promise<void>(r => window.setTimeout(r, ms));
 
 export async function buildLiteSnapshot(
   app: App,
@@ -219,7 +219,7 @@ function openDb(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE);
     };
     req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
+    req.onerror = () => reject(req.error ?? new Error("Failed to open lite index database"));
   });
 }
 

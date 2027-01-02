@@ -75,7 +75,7 @@ export function getTagsForFile(app: App, file: TFile): string[] {
     if (t?.tag) out.push(t.tag);
   }
 
-  const fm = cache.frontmatter as Record<string, unknown> | undefined;
+  const fm = cache.frontmatter;
   if (fm) {
     for (const key of ["tags", "tag"]) {
       const v = fm[key];
