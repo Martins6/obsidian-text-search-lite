@@ -75,10 +75,11 @@ export function getTagsForFile(app: App, file: TFile): string[] {
     if (t?.tag) out.push(t.tag);
   }
 
-  const fm = cache.frontmatter;
-  if (fm) {
+  const fm: unknown = cache.frontmatter;
+  if (fm && typeof fm === "object") {
+    const data = fm as Record<string, unknown>;
     for (const key of ["tags", "tag"]) {
-      const v = fm[key];
+      const v = data[key];
       if (typeof v === "string") out.push(...v.split(/[,\s]+/));
       else if (Array.isArray(v)) {
         for (const x of v) if (typeof x === "string") out.push(x);

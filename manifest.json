@@ -1,7 +1,7 @@
 {
   "id": "text-search-lite",
   "name": "Text Search Lite",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "minAppVersion": "1.4.0",
   "description": "Lightweight vault text search. Feather: streaming, no index. Lite: compact binary index. Tag+content weights.",
   "author": "Martins6",
